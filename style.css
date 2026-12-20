@@ -14,3 +14,6 @@
 .console-shape:after{content:"";position:absolute;right:28px;top:25px;width:12px;height:12px;border-radius:50%;background:#954bff;box-shadow:22px 10px #22ece4}
 .visual-word{position:absolute;left:8%;top:10%;font:900 clamp(34px,5vw,62px)/.85 monospace;letter-spacing:-5px;color:#fff;text-shadow:0 0 24px #22ece477;transform:rotate(-7deg)}
 @media(max-width:650px){.retro-visual{min-height:260px}.disc-one{right:25px;width:130px;height:130px}.console-shape{left:23%;width:180px}.visual-word{font-size:42px}}
+
+/* Checkout form */
+.checkout-form{display:grid;gap:18px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-grid label{display:grid;gap:6px;color:#dce4f6;font-size:13px}.form-grid .wide{grid-column:1/-1}.form-grid input,.form-grid select,.form-grid textarea{width:100%;min-width:0;background:#111a2b;color:#f7f8ff;border:1px solid #35405d;border-radius:7px;padding:12px;font:inherit}.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{outline:2px solid var(--cyan);outline-offset:1px}.consent{display:flex;align-items:flex-start;gap:9px;color:#cbd5e8;font-size:13px}.consent input{margin-top:4px;accent-color:var(--cyan)}.checkout-form>.button{justify-self:start;border:0;color:white}@media(max-width:600px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.checkout-form>.button{width:100%}}

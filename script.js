@@ -99,13 +99,15 @@ function renderProducts(){
   if(!items.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='Keine passenden Produkte gefunden.';productContainer.append(empty)}
   filterButtons.forEach(b=>{const active=b.dataset.filter===currentCategory;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
 }
+function cartTotal(){return cart.reduce((sum,item)=>{const p=productById(item.id);return sum+(p?p.price*item.qty:0)},0)}
 function renderCart(){
   if(!cart.length){cartContent.innerHTML='<p class="empty">Dein Warenkorb ist noch leer.</p>';return}
-  let total=0;
-  cartContent.innerHTML='<div class="cart-list">'+cart.map(item=>{const p=productById(item.id);if(!p)return '';total+=p.price*item.qty;return '<div class="cart-line"><div><strong>'+p.title+'</strong><small>'+euro(p.price)+' pro Stück · Demo-Preis</small></div><input class="qty" type="number" min="1" max="99" value="'+item.qty+'" aria-label="Menge '+p.title+'" data-qty="'+p.id+'"><button class="small-button remove" data-remove="'+p.id+'">Entfernen</button></div>'}).join('')+'</div><div class="cart-total"><span>Zwischensumme</span><span>'+euro(total)+'</span></div><p class="disclaimer">Demo-Warenkorb: Es findet noch keine Bestellung oder Zahlung statt. Preise sind unverbindliche Richtwerte.</p><a class="button" style="margin-top:16px" href="mailto:gameshub011@outlook.com?subject=Anfrage%20zu%20meinem%20Gameshub-Warenkorb">Artikel per E-Mail anfragen ↗</a>';
+  cartContent.innerHTML='<div class="cart-list">'+cart.map(item=>{const p=productById(item.id);if(!p)return '';return '<div class="cart-line"><div><strong>'+p.title+'</strong><small>'+euro(p.price)+' pro Stück · Richtwert</small></div><input class="qty" type="number" min="1" max="99" value="'+item.qty+'" aria-label="Menge '+p.title+'" data-qty="'+p.id+'"><button class="small-button remove" data-remove="'+p.id+'">Entfernen</button></div>'}).join('')+'</div><div class="cart-total"><span>Zwischensumme</span><span>'+euro(cartTotal())+'</span></div><p class="disclaimer">Versandkosten und endgültige Preise werden vor Bestätigung mitgeteilt. Noch keine Zahlung wird ausgelöst.</p><button class="button" id="start-checkout" style="margin-top:16px" '+(!cart.length?'disabled':'')+'>Zur Kasse ↗</button>';
   cartContent.querySelectorAll('[data-qty]').forEach(input=>input.addEventListener('change',()=>{const item=cart.find(x=>x.id===input.dataset.qty);if(item)item.qty=Math.max(1,Math.min(99,Number(input.value)||1));saveCart();renderCart()}));
   cartContent.querySelectorAll('[data-remove]').forEach(btn=>btn.addEventListener('click',()=>{cart=cart.filter(x=>x.id!==btn.dataset.remove);saveCart();renderCart()}));
+  document.querySelector('#start-checkout')?.addEventListener('click',()=>{if(!cart.length)return;cartModal.close();document.querySelector('#checkout-modal').showModal()});
 }
+
 filterButtons.forEach(b=>b.addEventListener('click',()=>{currentCategory=b.dataset.filter;renderProducts()}));
 search.addEventListener('input',renderProducts);
 document.querySelector('#open-cart').addEventListener('click',()=>{renderCart();cartModal.showModal()});
@@ -117,3 +119,34 @@ menu.addEventListener('click',()=>{const open=navigation.classList.toggle('open'
 navigation.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{if(link.dataset.category){currentCategory=link.dataset.category;renderProducts()}closeMenu()}));
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMenu()});
 updateCartCount();renderProducts();
+
+const checkoutModal=document.querySelector('#checkout-modal');
+document.querySelector('#checkout-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(!cart.length){alert('Dein Warenkorb ist leer.');checkoutModal.close();return}
+  const form=event.currentTarget;
+  if(!form.reportValidity())return;
+  const data=new FormData(form);
+  const lines=cart.map(item=>{const p=productById(item.id);return p?p.title+' × '+item.qty+' — '+euro(p.price*item.qty):''}).filter(Boolean);
+  const body=[
+    'Neue Gameshub-Bestellanfrage','',
+    'Kundendaten:',
+    'Name: '+data.get('firstName')+' '+data.get('lastName'),
+    'E-Mail: '+data.get('email'),
+    'Telefon: '+(data.get('phone')||'—'),
+    'Adresse: '+data.get('street')+', '+data.get('postalCode')+' '+data.get('city')+', '+data.get('country'),
+    'Gewünschte Zahlungsmethode: '+data.get('payment'),
+    '',
+    'Warenkorb:',...lines,
+    '',
+    'Zwischensumme (unverbindliche Richtwerte): '+euro(cartTotal()),
+    'Versandkosten: noch zu bestätigen',
+    '',
+    'Hinweise: '+(data.get('notes')||'—'),
+    '',
+    'Hinweis: Bitte Verfügbarkeit, Endpreis, Versand und Zahlungsdetails manuell bestätigen.'
+  ].join('\\n');
+  const subject='Gameshub Bestellanfrage – '+data.get('firstName')+' '+data.get('lastName');
+  window.location.href='mailto:gameshub011@outlook.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.close).close()));
